@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Ultra-Científica</title>
+    <style>
+        /* --- DISEÑO VISUAL (CSS) --- */
+        :root {
+            --primary: #00d2ff;
+            --secondary: #3a7bd5;
+            --dark-bg: #1a1a2e;
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text-color: #ffffff;
+            --btn-hover: rgba(255, 255, 255, 0.2);
+            --operator-color: #ff0055;
+            --func-color: #00ff9d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Contenedor principal con efecto vidrio */
+        .calculator-container {
+            position: relative;
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5);
+            width: 900px;
+            max-width: 95vw;
+            height: 650px;
+            display: flex;
+            overflow: hidden;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        /* Animación de entrada */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- SECCIÓN IZQUIERDA: PANTALLA Y TECLADO --- */
+        .main-panel {
+            flex: 2;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Pantalla */
+        .display {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: right;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .previous-operand {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1.2rem;
+            min-height: 24px;
+        }
+
+        .current-operand {
+            color: var(--text-color);
+            font-size: 3rem;
+            font-weight: bold;
+            word-wrap: break-word;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        /* Teclado */
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); /* 5 columnas para más funciones */
+            gap: 12px;
+            flex-grow: 1;
+        }
+
+        button {
+            border: none;
+            outline: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-color);
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+
+        button:active::after {
+            width: 200px;
+            height: 200px;
+        }
+
+        button:hover {
+            background: var(--btn-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+
+        /* Estilos específicos de botones */
+        .span-2 { grid-column: span 2; }
+        
+        .btn-operator {
+            color: var(--operator-color);
+            font-size: 1.4rem;
+        }
+
+        .btn-sci {
+            color: var(--func-color);
+            font-style: italic;
+        }
+
+        .btn-equal {
+            background: linear-gradient(to right, #00d2ff, #3a7bd5);
+            color: white;
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.4);
+        }
+        
+        .btn-equal:hover {
+            box-shadow: 0 0 25px rgba(0, 210, 255, 0.6);
+        }
+
+        .btn-delete {
+            background: rgba(255, 0, 85, 0.2);
+            color: #ffcccc;
+        }
+
+        /* --- SECCIÓN DERECHA: HISTORIAL --- */
+        .history-panel {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.2);
+            border-left: 1px solid var(--glass-border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .history-header {
+            color: var(--primary);
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .clear-history {
+            font-size: 0.8rem;
+            background: none;
+            color: #ff6b6b;
+            padding: 0;
+            width: auto;
+            box-shadow: none;
+        }
+
+        .history-list {
+            list-style: none;
+        }
+
+        .history-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .history-op {
+            font-size: 0.9rem;
+            color: #aaa;
+            margin-bottom: 4px;
+        }
+
+        .history-res {
+            font-size: 1.1rem;
+            color: var(--primary);
+            font-weight: bold;
+            text-align: right;
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1); 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2); 
+            border-radius: 4px;
+        }
+
+        /* Responsive para móviles */
+        @media (max-width: 768px) {
+            .calculator-container {
+                flex-direction: column;
+                height: 100vh;
+                width: 100%;
+                border-radius: 0;
+            }
+            .history-panel {
+                display: none; /* Ocultar historial en móvil para ahorrar espacio */
+            }
+            .keyboard {
+                gap: 8px;
+            }
+            .current-operand {
+                font-size: 2.2rem;
+            }
+            button {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div style="position: absolute; top: 10%; left: 10%; width: 300px; height: 300px; background: #ff0055; border-radius: 50%; filter: blur(150px); opacity: 0.4; z-index: -1;"></div>
+    <div style="position: absolute; bottom: 10%; right: 10%; width: 400px; height: 400px; background: #00d2ff; border-radius: 50%; filter: blur(150px); opacity: 0.3; z-index: -1;"></div>
+
+    <div class="calculator-container">
+        
+        <div class="main-panel">
+            <div class="display">
+                <div class="previous-operand" id="previous-operand"></div>
+                <div class="current-operand" id="current-operand">0</div>
+            </div>
+
+            <div class="keyboard">
+                <button class="btn-sci" onclick="appendFunction('sin')">sin</button>
+                <button class="btn-sci" onclick="appendFunction('cos')">cos</button>
+                <button class="btn-sci" onclick="appendFunction('tan')">tan</button>
+                <button class="btn-sci" onclick="appendValue('(')">(</button>
+                <button class="btn-sci" onclick="appendValue(')')">)</button>
+
+                <button class="btn-sci" onclick="appendFunction('log')">log</button>
+                <button class="btn-sci" onclick="appendFunction('ln')">ln</button>
+                <button class="btn-sci" onclick="appendValue('^')">xʸ</button>
+                <button class="btn-sci" onclick="appendFunction('sqrt')">√</button>
+                <button class="btn-delete" onclick="clearDisplay()">AC</button>
+
+                <button class="btn-sci" onclick="appendValue('3.14159')">π</button>
+                <button onclick="appendValue('7')">7</button>
+                <button onclick="appendValue('8')">8</button>
+                <button onclick="appendValue('9')">9</button>
+                <button class="btn-operator" onclick="appendValue('/')">÷</button>
+
+                <button class="btn-sci" onclick="appendValue('2.71828')">e</button>
+                <button onclick="appendValue('4')">4</button>
+                <button onclick="appendValue('5')">5</button>
+                <button onclick="appendValue('6')">6</button>
+                <button class="btn-operator" onclick="appendValue('*')">×</button>
+
+                <button class="btn-sci" onclick="appendValue('!')">n!</button>
+                <button onclick="appendValue('1')">1</button>
+                <button onclick="appendValue('2')">2</button>
+                <button onclick="appendValue('3')">3</button>
+                <button class="btn-operator" onclick="appendValue('-')">−</button>
+
+                <button class="btn-delete" onclick="deleteLast()">DEL</button>
+                <button onclick="appendValue('0')">0</button>
+                <button onclick="appendValue('.')">.</button>
+                <button class="btn-equal" onclick="calculate()">=</button>
+                <button class="btn-operator" onclick="appendValue('+')">+</button>
+            </div>
+        </div>
+
+        <div class="history-panel">
+            <div class="history-header">
+                Historial
+                <button class="clear-history" onclick="clearHistory()">Borrar</button>
+            </div>
+            <ul class="history-list" id="history-list">
+                </ul>
+        </div>
+    </div>
+
+    <script>
+        /* --- LÓGICA DE LA CALCULADORA (JS) --- */
+        
+        const currentOperandText = document.getElementById('current-operand');
+        const previousOperandText = document.getElementById('previous-operand');
+        const historyList = document.getElementById('history-list');
+
+        let currentInput = '0';
+        let expression = ''; // Mantiene la expresión real para evaluar
+        let history = [];
+
+        // Actualizar pantalla
+        function updateDisplay() {
+            currentOperandText.innerText = currentInput;
+            
+            // Efecto de parpadeo suave al actualizar
+            currentOperandText.animate([
+                { opacity: 0.8 },
+                { opacity: 1 }
+            ], { duration: 100 });
+        }
+
+        // Agregar valores numéricos u operadores básicos
+        function appendValue(val) {
+            if (currentInput === '0' && val !== '.') {
+                currentInput = val;
+            } else {
+                currentInput += val;
+            }
+            updateDisplay();
+        }
+
+        // Agregar funciones científicas
+        function appendFunction(func) {
+            if (currentInput === '0') {
+                currentInput = func + '(';
+            } else {
+                currentInput += func + '(';
+            }
+            updateDisplay();
+        }
+
+        // Borrar todo (AC)
+        function clearDisplay() {
+            currentInput = '0';
+            previousOperandText.innerText = '';
+            updateDisplay();
+        }
+
+        // Borrar último caracter (DEL)
+        function deleteLast() {
+            currentInput = currentInput.toString().slice(0, -1);
+            if (currentInput === '') currentInput = '0';
+            updateDisplay();
+        }
+
+        // Función Factorial
+        function factorial(n) {
+            if (n < 0) return "Error";
+            if (n === 0 || n === 1) return 1;
+            let result = 1; 
+            for (let i = 2; i <= n; i++) result *= i;
+            return result;
+        }
+
+        // --- MOTOR DE CÁLCULO ---
+        function calculate() {
+            try {
+                let rawInput = currentInput;
+                
+                // Preparar la expresión para JavaScript
+                // Reemplazamos símbolos visuales con funciones de Math de JS
+                
+                let evalString = rawInput
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/\^/g, '**')
+                    .replace(/sin/g, 'Math.sin')
+                    .replace(/cos/g, 'Math.cos')
+                    .replace(/tan/g, 'Math.tan')
+                    .replace(/log/g, 'Math.log10')
+                    .replace(/ln/g, 'Math.log')
+                    .replace(/sqrt/g, 'Math.sqrt')
+                    .replace(/π/g, 'Math.PI')
+                    .replace(/e/g, 'Math.E');
+
+                // Manejo especial del factorial (!)
+                // Buscamos patrones número! y los reemplazamos (simplificado)
+                if (evalString.includes('!')) {
+                    const parts = evalString.split(/(\d+!)/);
+                    evalString = parts.map(part => {
+                        if (part.endsWith('!')) {
+                            const num = parseInt(part.slice(0, -1));
+                            return factorial(num);
+                        }
+                        return part;
+                    }).join('');
+                }
+
+                // Evaluar (Nota: eval es peligroso en producción, ok para apps locales simples)
+                const result = eval(evalString);
+
+                // Formatear resultado
+                let formattedResult = parseFloat(result.toFixed(8)).toString(); // Evitar 0.99999999
+
+                // Guardar en historial
+                addToHistory(rawInput, formattedResult);
+
+                // Mostrar resultado
+                previousOperandText.innerText = rawInput + ' =';
+                currentInput = formattedResult;
+                updateDisplay();
+
+            } catch (error) {
+                currentInput = 'Error';
+                updateDisplay();
+                setTimeout(() => {
+                    currentInput = '0';
+                    updateDisplay();
+                }, 1500);
+            }
+        }
+
+        // --- GESTIÓN DE HISTORIAL ---
+        function addToHistory(op, res) {
+            const item = { op, res };
+            history.unshift(item); // Agregar al principio
+            if (history.length > 10) history.pop(); // Mantener solo 10
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyList.innerHTML = '';
+            history.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+                li.innerHTML = `
+                    <div class="history-op">${item.op}</div>
+                    <div class="history-res">= ${item.res}</div>
+                `;
+                li.onclick = () => {
+                    currentInput = item.res; // Recuperar resultado al hacer click
+                    updateDisplay();
+                };
+                historyList.appendChild(li);
+            });
+        }
+
+        function clearHistory() {
+            history = [];
+            renderHistory();
+        }
+
+        // --- SOPORTE PARA TECLADO FÍSICO ---
+        document.addEventListener('keydown', (e) => {
+            if ((e.key >= 0 && e.key <= 9) || e.key === '.') appendValue(e.key);
+            if (e.key === '+') appendValue('+');
+            if (e.key === '-') appendValue('-');
+            if (e.key === '*') appendValue('*');
+            if (e.key === '/') appendValue('/');
+            if (e.key === 'Enter') calculate();
+            if (e.key === 'Backspace') deleteLast();
+            if (e.key === 'Escape') clearDisplay();
+        });
+
+    </script>
+</body>
+</html>
